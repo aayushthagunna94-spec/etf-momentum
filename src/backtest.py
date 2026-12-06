@@ -2,12 +2,14 @@ import pandas as pd
 
 
 def run_backtest(monthly_prices, lookback=12, skip=1, top_n=5, cost_bps=2,
-                 rebalance_every=1, start="2011-01-31"):
+                 rebalance_every=1, start="2011-01-31", reverse=False):
     """Long/short momentum on month-end prices. Returns net monthly returns."""
     returns = monthly_prices.pct_change().fillna(0)
 
     # signal and target weights
     signal = monthly_prices.shift(skip) / monthly_prices.shift(lookback) - 1
+    if reverse:
+        signal = -signal
     ranks = signal.rank(axis=1, ascending=False)
     n_assets = monthly_prices.shape[1]
     w = 0.5 / top_n
@@ -34,16 +36,16 @@ def run_backtest(monthly_prices, lookback=12, skip=1, top_n=5, cost_bps=2,
     return net.iloc[start_i + 1:]
 
 
-def ann_return(r):
-    return (1 + r).prod() ** (12 / len(r)) - 1
+def ann_return(r, periods=12):
+    return (1 + r).prod() ** (periods / len(r)) - 1
 
 
-def ann_vol(r):
-    return r.std() * 12 ** 0.5
+def ann_vol(r, periods=12):
+    return r.std() * periods ** 0.5
 
 
-def sharpe(r):
-    return r.mean() / r.std() * 12 ** 0.5
+def sharpe(r, periods=12):
+    return r.mean() / r.std() * periods ** 0.5
 
 
 def drawdown(r):
